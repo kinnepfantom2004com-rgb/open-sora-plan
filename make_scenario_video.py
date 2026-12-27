@@ -262,3 +262,13 @@ subprocess.run([
 
 subprocess.run(["ffprobe","-v","error","-show_entries","format=duration:stream=width,height,r_frame_rate",
                 "-of","default=noprint_wrappers=1","output/final_5min.mp4"])
+
+# Produce a compact, broadly compatible phone edition.
+subprocess.run([
+    "ffmpeg","-y","-i","output/final_5min.mp4",
+    "-vf","scale=1280:720:flags=lanczos,fps=30",
+    "-profile:v","main","-level:v","4.0","-pix_fmt","yuv420p",
+    "-c:v","libx264","-preset","medium","-crf","22",
+    "-c:a","aac","-b:a","128k",
+    "-movflags","+faststart","-t","300","output/mobile_5min.mp4"
+], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
