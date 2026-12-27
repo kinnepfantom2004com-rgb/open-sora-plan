@@ -34,9 +34,9 @@ scenes = [
 ]
 
 font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-font = ImageFont.truetype(font_path, 48)
+font = ImageFont.truetype(font_path, 40)
 small = ImageFont.truetype(font_path, 26)
-tiny = ImageFont.truetype(font_path, 21)
+tiny = ImageFont.truetype(font_path, 18)
 
 random.seed(11)
 particles = [(random.randrange(W), random.randrange(H), random.uniform(0.2, 1.8), random.uniform(0, math.tau)) for _ in range(180)]
@@ -74,6 +74,8 @@ def draw_character(draw, cx, cy, scale, colors, pose=0, role="alex", golden_eyes
     hair = (24, 36, 66, 255)
     eye = (72, 152, 190, 255)
     shade = (18, 31, 52, 255)
+    if role == "alex":
+        eye = (220, 58, 91, 255)
     if role == "athena":
         outline, skin, hair = (48, 60, 83, 255), (250, 224, 207, 255), (201, 218, 232, 255)
         eye, shade = (70, 186, 255, 255), (107, 129, 153, 255)
@@ -208,6 +210,18 @@ def draw_character(draw, cx, cy, scale, colors, pose=0, role="alex", golden_eyes
         ellipse((-2, 28, 2, 32), (255, 255, 230, 255))
         line([(-77, 39), (-67, 56), (-60, 82)], (68, 113, 75, 255), 3)
         line([(77, 39), (67, 56), (60, 82)], (68, 113, 75, 255), 3)
+        # Gold-edged straps, overlapping leather panels and a serpentine clasp.
+        line([(-31, 18), (-22, 37), (-15, 53), (-9, 88)], (218, 176, 82, 255), 3)
+        line([(31, 18), (22, 37), (15, 53), (9, 88)], (218, 176, 82, 255), 3)
+        polygon([(-31, 97), (31, 97), (26, 115), (0, 124), (-26, 115)],
+                (8, 22, 23, 255), (165, 132, 65, 255), 3)
+        polygon([(-10, 99), (0, 103), (10, 99), (0, 115)],
+                (68, 190, 111, 255), (234, 204, 126, 255), 2)
+        # Small rune-like studs and articulated vambrace seams.
+        for xx, yy in ((-29,42),(29,42),(-25,72),(25,72)):
+            ellipse((xx-2,yy-2,xx+2,yy+2),(230,195,113,255))
+        for side in (-1,1):
+            line([(side*80,46),(side*75,60),(side*78,75)],(120,143,91,255),2)
 
     # Articulated sleeves and forearms give the bust a natural silhouette.
     sleeve = (186, 74, 42, 255) if role == "alex" else (
@@ -322,6 +336,12 @@ def draw_character(draw, cx, cy, scale, colors, pose=0, role="alex", golden_eyes
         line([(39, -113), (27, -110), (22, -104)], (248, 215, 132, 255), 2)
         polygon([(-9, -129), (0, -149), (7, -130), (16, -143), (17, -127)],
                 (68, 171, 239, 255), (232, 246, 255, 255), 2)
+        # Faceted sapphire and engraved silver filigree complete the helm.
+        polygon([(-7, -124), (0, -132), (8, -124), (5, -113), (0, -109), (-5, -113)],
+                (31, 156, 250, 255), (231, 251, 255, 255), 2)
+        line([(-3, -122), (0, -128), (3, -122)], (213, 250, 255, 255), 1)
+        line([(-41, -100), (-31, -91), (-22, -94)], (69, 208, 255, 255), 2)
+        line([(41, -100), (31, -91), (22, -94)], (69, 208, 255, 255), 2)
         for side in (-1, 1):
             polygon([(side * 35, -104), (side * 45, -92), (side * 40, -67),
                      (side * 31, -73)], (176, 196, 216, 255), (63, 85, 112, 255), 2)
@@ -337,7 +357,8 @@ def draw_character(draw, cx, cy, scale, colors, pose=0, role="alex", golden_eyes
             line(points, (95, 110, 106, 255), 2)
         for side in (-1, 1):
             polygon([(side * 30, -116), (side * 40, -135), (side * 35, -111)],
-                    (161, 174, 146, 255), (34, 42, 39, 255), 2)
+                    (205, 167, 81, 255), (34, 42, 39, 255), 2)
+            line([(side * 36, -128), (side * 34, -119)], (255, 230, 154, 255), 1)
 
     if role == "zeus":
         polygon([(-29, -61), (-21, -54), (-12, -57), (0, -51), (12, -57),
@@ -444,13 +465,13 @@ def draw_scene(index, t):
         d.line((zx+155,255,zx+194,180), fill=(180,220,255,255), width=7)
     elif kind == "athena":
         glow(d,cx,300,210,(75,170,255),150)
-        draw_character(d,cx,432,2.0,(210,220,236,255),1,"athena")
+        draw_character(d,cx,432,2.2,(210,220,236,255),1,"athena")
         # Blue-lit spear beside the armored goddess.
         d.line((cx+190,210,cx+245,665), fill=(213,229,243,255), width=9)
         d.polygon([(cx+245,665),(cx+228,608),(cx+260,608)], fill=(222,234,245,255))
         glow(d,cx+150,300,90,(79,181,255),90)
     elif kind == "loki":
-        draw_character(d,cx,445,2.0,(24,48,42,255),0,"loki")
+        draw_character(d,cx,445,2.2,(24,48,42,255),0,"loki")
         glow(d,cx-95,385,180,(90,255,150),100)
     elif kind == "egypt":
         d.ellipse((-100,100,W+100,650), fill=(82,26,36,255))
@@ -533,6 +554,33 @@ def draw_scene(index, t):
                    fill=(244,185,74,255), width=4)
         for dx,dy in ((-146,150),(-115,280),(-70,365),(75,195),(121,340),(157,244)):
             d.line((cx+dx,dy,cx+dx+22,dy+18,cx+dx+11,dy+41), fill=(255,221,133,255), width=2)
+        # Torn shadow tendrils fan from the shoulders and trail into the void.
+        for side in (-1,1):
+            for offset, width in ((0,22),(38,14),(74,10)):
+                sx=cx+side*(118+offset)
+                d.line((sx,182,sx+side*42,140-offset//3,sx+side*96,168,
+                        sx+side*125,252,sx+side*102,340,sx+side*145,442),
+                       fill=(4,5,12,255), width=width, joint="curve")
+                d.line((sx,182,sx+side*42,140-offset//3,sx+side*96,168,
+                        sx+side*125,252,sx+side*102,340),
+                       fill=(39,33,34,255), width=max(2,width//5), joint="curve")
+            # Frayed barbs and branching fissures in the cloak.
+            for yy in (230,300,375,445):
+                x=sx+side*int((yy-182)*0.32)
+                d.line((x,yy,x+side*38,yy-22,x+side*52,yy-48),
+                       fill=(5,6,13,255), width=12, joint="curve")
+                d.line((x-side*4,yy+4,x+side*13,yy+24,x+side*7,yy+43),
+                       fill=(8,7,15,255), width=8, joint="curve")
+        # Ancient gold seal and fine chains set into the shadow's chest.
+        glow(d,cx,380,88,(240,174,49),110)
+        d.ellipse((cx-45,340,cx+45,430), fill=(12,10,14,255), outline=(235,181,68,255), width=5)
+        d.ellipse((cx-31,354,cx+31,416), fill=(18,15,18,255), outline=(145,102,41,255), width=3)
+        d.polygon([(cx,358),(cx+18,379),(cx,405),(cx-18,379)],
+                  fill=(210,150,45,255), outline=(255,219,119,255), width=3)
+        d.ellipse((cx-6,372,cx+6,386), fill=(255,237,150,255))
+        for side in (-1,1):
+            d.line((cx+side*46,362,cx+side*74,390,cx+side*46,420),
+                   fill=(173,126,49,255), width=3, joint="curve")
         d.ellipse((cx-210,220,cx-70,290), fill=(255,210,80,255))
         d.ellipse((cx+70,220,cx+210,290), fill=(255,210,80,255))
         d.ellipse((cx-175,238,cx-105,272), fill=(255,248,190,255))
@@ -544,14 +592,14 @@ def draw_scene(index, t):
             draw_character(d,cx+265,530,.78,(20,54,42,255),0,"loki")
         if kind=="heir_awaken":
             glow(d,cx,390,300,(255,220,120),220)
-            draw_character(d,cx,430,1.75,(255,100,35,255),1,"alex",golden_eyes=True)
+            draw_character(d,cx,430,2.0,(255,100,35,255),1,"alex",golden_eyes=True)
         elif kind=="ending":
             d.rectangle((0,0,W,H), fill=(0,0,0,245))
-            draw_character(d,cx,440,2.0,(255,100,35,255),0,"alex",golden_eyes=True)
+            draw_character(d,cx,440,2.35,(255,100,35,255),0,"alex",golden_eyes=True)
             if p>0.82:
                 d.rectangle((0,0,W,H), fill=(0,0,0,255))
     else:
-        draw_character(d,cx,435,1.55,(255,112,43,255),0,"alex")
+        draw_character(d,cx,435,1.7,(255,112,43,255),0,"alex")
 
     # title card
     d.rectangle((0,0,W,100), fill=(4,7,17,185))
@@ -560,7 +608,7 @@ def draw_scene(index, t):
 
     # subtitle panel
     words = dialogue
-    max_chars = 76
+    max_chars = 95
     lines=[]
     current=""
     for word in words.split():
@@ -571,12 +619,12 @@ def draw_scene(index, t):
             current=(current+" "+word).strip()
     if current:
         lines.append(current)
-    box_h=56+32*len(lines)
+    box_h=36+25*len(lines)
     d.rectangle((70,H-box_h-30,W-70,H-30), fill=(3,6,16,205), outline=(120,170,220,180), width=2)
     yy=H-box_h-10
     for line in lines:
         d.text((100,yy), line, font=tiny, fill=(248,248,255,255))
-        yy+=32
+        yy+=25
 
     return img.convert("RGB")
 
