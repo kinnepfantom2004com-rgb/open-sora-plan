@@ -2,6 +2,7 @@ import math
 import os
 import random
 import subprocess
+import numpy as np
 from functools import lru_cache
 from PIL import Image, ImageDraw, ImageFont
 
@@ -39,7 +40,7 @@ small = ImageFont.truetype(font_path, 26)
 tiny = ImageFont.truetype(font_path, 18)
 
 random.seed(11)
-particles = [(random.randrange(W), random.randrange(H), random.uniform(0.2, 1.8), random.uniform(0, math.tau)) for _ in range(180)]
+particles = [(random.randrange(W), random.randrange(H), random.uniform(0.2, 2.4), random.uniform(0, math.tau)) for _ in range(420)]
 
 
 @lru_cache(maxsize=64)
@@ -407,6 +408,34 @@ def draw_character(draw, cx, cy, scale, colors, pose=0, role="alex", golden_eyes
                          (left, top))
 
 
+def cinematic_polish(img, t, index):
+    arr = np.asarray(img, dtype=np.int16).copy()
+    # Gentle cinematic contrast and cool-to-warm temperature lift.
+    arr = ((arr - 128) * 1.08 + 128)
+    arr[:, :, 0] = arr[:, :, 0] * 1.015
+    arr[:, :, 2] = arr[:, :, 2] * 0.985
+    arr = np.clip(arr, 0, 255).astype(np.uint8)
+    out = Image.fromarray(arr, "RGB").convert("RGBA")
+
+    # Optical vignette.
+    yy, xx = np.mgrid[0:H, 0:W]
+    dx = (xx - W / 2) / (W / 2)
+    dy = (yy - H / 2) / (H / 2)
+    vignette = np.clip(1.0 - 0.24 * (dx * dx + dy * dy), 0.76, 1.0)
+    rgba = np.asarray(out, dtype=np.float32)
+    rgba[:, :, :3] *= vignette[:, :, None]
+    out = Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), "RGBA")
+
+    # Fine film grain tied to frame, not to the scene.
+    seed = (index * 1000003 + int(t * FPS * 37)) & 0xffffffff
+    rng = np.random.default_rng(seed)
+    grain = rng.normal(0, 1.35, (H, W, 1))
+    rgba = np.asarray(out, dtype=np.float32)
+    rgba[:, :, :3] = np.clip(rgba[:, :, :3] + grain, 0, 255)
+    out = Image.fromarray(rgba.astype(np.uint8), "RGBA")
+    return out.convert("RGB")
+
+
 def draw_scene(index, t):
     title, narr, dialogue, kind = scenes[index]
     p = t / DUR
@@ -626,7 +655,8 @@ def draw_scene(index, t):
         d.text((100,yy), line, font=tiny, fill=(248,248,255,255))
         yy+=25
 
-    return img.convert("RGB")
+    # Optical finish: preserve fine anime line work while adding contrast and film depth.
+    return cinematic_polish(img.convert("RGB"), t, index)
 
 
 audio_files=[]
@@ -666,7 +696,7 @@ subprocess.run(["ffmpeg","-y","-f","concat","-safe","0","-i",f"{OUT}/audio_conca
 subprocess.run([
     "ffmpeg","-y","-i",raw,"-i",f"{OUT}/voice.wav",
     "-filter_complex","[0:v]scale=1920:1080:flags=lanczos,fps=60,format=yuv420p[v];[1:a]volume=1.8[a]",
-    "-map","[v]","-map","[a]","-t","300","-c:v","libx264","-preset","medium","-crf","17",
+    "-map","[v]","-map","[a]","-t","300","-c:v","libx264","-preset","slow","-crf","14",
     "-c:a","aac","-b:a","192k","-movflags","+faststart","output/final_5min.mp4"
 ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -678,7 +708,7 @@ subprocess.run([
     "ffmpeg","-y","-i","output/final_5min.mp4",
     "-vf","scale=1280:720:flags=lanczos,fps=30",
     "-profile:v","main","-level:v","4.0","-pix_fmt","yuv420p",
-    "-c:v","libx264","-preset","medium","-crf","22",
+    "-c:v","libx264","-preset","slow","-crf","20",
     "-c:a","aac","-b:a","128k",
     "-movflags","+faststart","-t","300","output/mobile_5min.mp4"
 ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
