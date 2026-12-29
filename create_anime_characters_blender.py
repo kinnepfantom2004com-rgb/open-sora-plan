@@ -22,7 +22,15 @@ def clear_scene():
     bpy.ops.object.delete(use_global=False)
 
 
-def material(name, color, metallic=0.0, roughness=0.38, emission=0.0):
+def material(
+    name,
+    color,
+    metallic=0.0,
+    roughness=0.38,
+    emission=0.0,
+    coat_weight=0.28,
+    coat_roughness=0.2,
+):
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = (*color, 1)
     mat.use_nodes = True
@@ -30,6 +38,8 @@ def material(name, color, metallic=0.0, roughness=0.38, emission=0.0):
     shader.inputs["Base Color"].default_value = (*color, 1)
     shader.inputs["Metallic"].default_value = metallic
     shader.inputs["Roughness"].default_value = roughness
+    shader.inputs["Coat Weight"].default_value = coat_weight
+    shader.inputs["Coat Roughness"].default_value = coat_roughness
     if emission:
         shader.inputs["Emission Color"].default_value = (*color, 1)
         shader.inputs["Emission Strength"].default_value = emission
