@@ -2,6 +2,7 @@
 
 Run with:
     blender -b --python create_anime_characters_blender.py
+    OPEN_SORA_SKIP_RENDER=1 blender -b --python create_anime_characters_blender.py
 """
 
 import math
@@ -444,6 +445,33 @@ def area_light(name, loc, power, color, size, target=(0, 0, 2)):
     return light
 
 
+def create_atmosphere():
+    scene = bpy.context.scene
+    scene.eevee.use_volumetric_lights = True
+    scene.eevee.use_volumetric_shadows = False
+    scene.eevee.volumetric_start = 0.1
+    scene.eevee.volumetric_end = 20.0
+    scene.eevee.volumetric_samples = 8
+    scene.eevee.volumetric_shadow_samples = 4
+    scene.eevee.volumetric_tile_size = "16"
+    scene.eevee.volumetric_light_clamp = 0.0
+
+    for name, location, color, energy, target, angle in [
+        ("Volumetric beam | warm key", (-5.0, -0.5, 7.5), (1.0, 0.63, 0.34), 3200, (-1.0, 0.0, 1.0), 0.48),
+        ("Volumetric beam | cool rim", (4.8, 2.2, 7.2), (0.28, 0.55, 1.0), 3700, (1.1, 0.0, 1.4), 0.52),
+    ]:
+        bpy.ops.object.light_add(type="SPOT", location=location)
+        light = bpy.context.object
+        light.name = name
+        light.data.energy = energy
+        light.data.color = color
+        light.data.shadow_soft_size = 0.45
+        light.data.spot_size = angle
+        light.data.spot_blend = 0.55
+        light.data.volume_factor = 6.0
+        aim(light, target)
+
+
 def setup_scene():
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
@@ -473,11 +501,17 @@ def setup_scene():
     environment_texture.name = "Environment coordinates"
     background = world_nodes.new("ShaderNodeBackground")
     background.name = "Environment illumination"
-    background.inputs["Strength"].default_value = 0.72
+    background.inputs["Strength"].default_value = 0.35
     world_output = world_nodes.new("ShaderNodeOutputWorld")
     scene.world.node_tree.links.new(environment_texture.outputs["Normal"], environment.inputs["Vector"])
     scene.world.node_tree.links.new(environment.outputs["Color"], background.inputs["Color"])
     scene.world.node_tree.links.new(background.outputs["Background"], world_output.inputs["Surface"])
+    volume = world_nodes.new("ShaderNodeVolumeScatter")
+    volume.name = "Cloudy volumetric atmosphere"
+    volume.inputs["Color"].default_value = (0.50, 0.64, 0.92, 1.0)
+    volume.inputs["Anisotropy"].default_value = 0.55
+    volume.inputs["Density"].default_value = 0.006
+    scene.world.node_tree.links.new(volume.outputs["Volume"], world_output.inputs["Volume"])
     # Dark indigo studio backdrop with floor seamless enough for the lineup.
     backdrop = material("Studio | deep indigo", (0.018, 0.025, 0.06), metallic=0.12, roughness=0.62)
     cube_round("Studio floor", (0, 0, -0.22), (18, 10, 0.35), backdrop, 0.10, 1)
@@ -485,6 +519,7 @@ def setup_scene():
     area_light("Fill | cool softbox", (4.8,-4.0,5.6), 1200, (0.42,0.66,1.0), 4.0)
     area_light("Rim | blue edge", (0.0,3.2,6.6), 1850, (0.16,0.43,1.0), 3.2)
     area_light("Face | soft frontal", (0.0,-7.0,4.0), 520, (1.0,0.88,0.75), 5.0)
+    create_atmosphere()
     bpy.ops.object.camera_add(location=(0,-16,5.0))
     camera = bpy.context.object
     camera.name = "Camera | hero lineup"
@@ -563,7 +598,10 @@ def main():
     make_character("Loki | forest-green and black leather, gold details", 1.45, loki)
     make_character("Primordial God | colossal shadow, golden eyes and cracks", 4.35, primordial)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "anime_characters_subdivision.blend"))
-    render_individuals()
+    if os.environ.get("OPEN_SORA_SKIP_RENDER") == "1":
+        print("Saved the scene without rendering because OPEN_SORA_SKIP_RENDER=1")
+    else:
+        render_individuals()
     print("Saved Subdivision Surface character scene to", OUT)
 
 
