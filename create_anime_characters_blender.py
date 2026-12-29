@@ -53,12 +53,12 @@ BLUSH = material("Anime blush", (0.92, 0.23, 0.31), roughness=0.5)
 WHITE = material("Eye whites", (0.96, 0.98, 1.0), roughness=0.22)
 BLACK = material("Pupils", (0.008, 0.012, 0.022), roughness=0.16)
 GOLD = material("Antique gold", (0.87, 0.53, 0.12), metallic=0.78, roughness=0.24)
-GOLD_LIGHT = material("Gold glints", (1.0, 0.79, 0.34), metallic=0.48, roughness=0.2, emission=0.16)
-BLUE_GLOW = material("Athena | radiant cyan", (0.06, 0.62, 1.0), metallic=0.2, roughness=0.2, emission=1.1)
-TURQUOISE = material("Alex | turquoise highlights", (0.05, 0.82, 0.78), metallic=0.12, roughness=0.25, emission=0.08)
-RED_IRIS = material("Alex | ruby irises", (0.91, 0.055, 0.16), metallic=0.2, roughness=0.18, emission=0.12)
-GREEN_GLOW = material("Loki | emerald", (0.08, 0.85, 0.36), metallic=0.2, roughness=0.18, emission=0.55)
-GOD_GLOW = material("Primordial | molten gold", (1.0, 0.62, 0.08), metallic=0.25, roughness=0.2, emission=1.8)
+GOLD_LIGHT = material("Gold glints", (1.0, 0.79, 0.34), metallic=0.48, roughness=0.2, emission=1.8)
+BLUE_GLOW = material("Athena | radiant cyan", (0.06, 0.62, 1.0), metallic=0.2, roughness=0.2, emission=3.0)
+TURQUOISE = material("Alex | turquoise highlights", (0.05, 0.82, 0.78), metallic=0.12, roughness=0.25, emission=2.4)
+RED_IRIS = material("Alex | ruby irises", (0.91, 0.055, 0.16), metallic=0.2, roughness=0.18, emission=2.0)
+GREEN_GLOW = material("Loki | emerald", (0.08, 0.85, 0.36), metallic=0.2, roughness=0.18, emission=2.4)
+GOD_GLOW = material("Primordial | molten gold", (1.0, 0.62, 0.08), metallic=0.25, roughness=0.2, emission=3.4)
 NAVY = material("Alex | midnight hair", (0.015, 0.035, 0.12), metallic=0.14, roughness=0.24)
 ORANGE = material("Alex | orange hoodie", (0.92, 0.17, 0.035), roughness=0.47)
 ORANGE_LIGHT = material("Hoodie | warm folds", (1.0, 0.39, 0.08), roughness=0.44)
@@ -405,7 +405,7 @@ def area_light(name, loc, power, color, size, target=(0, 0, 2)):
 def setup_scene():
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
-    scene.eevee.taa_render_samples = 24
+    scene.eevee.taa_render_samples = 16
     scene.render.resolution_x = 1920
     scene.render.resolution_y = 1080
     scene.render.resolution_percentage = 100
@@ -479,9 +479,17 @@ def render_individuals():
     scene.camera = lineup_camera
     scene.render.resolution_x = 1920
     scene.render.resolution_y = 1080
-    scene.render.resolution_percentage = original_percentage
+    scene.render.resolution_percentage = min(original_percentage, 70)
     scene.render.filepath = lineup_path
     bpy.ops.render.render(write_still=True)
+    scene.render.resolution_percentage = original_percentage
+    if original_percentage == 100:
+        image = bpy.data.images.load(lineup_path, check_existing=False)
+        image.scale(scene.render.resolution_x, scene.render.resolution_y)
+        image.filepath_raw = lineup_path
+        image.file_format = "PNG"
+        image.save()
+        bpy.data.images.remove(image)
 
 
 def main():
@@ -491,8 +499,8 @@ def main():
     make_character("Athena | silver divine armor, helmet, blue eyes", -1.45, athena)
     make_character("Loki | forest-green and black leather, gold details", 1.45, loki)
     make_character("Primordial God | colossal shadow, golden eyes and cracks", 4.35, primordial)
-    render_individuals()
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "anime_characters_subdivision.blend"))
+    render_individuals()
     print("Saved Subdivision Surface character scene to", OUT)
 
 
