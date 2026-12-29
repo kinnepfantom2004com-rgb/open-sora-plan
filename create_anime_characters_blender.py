@@ -17,6 +17,48 @@ os.makedirs(OUT, exist_ok=True)
 CHARACTER_COLLECTIONS = {}
 
 
+def create_environment_map():
+    width, height = 512, 256
+    image = bpy.data.images.new("Studio | equirectangular environment", width=width, height=height, alpha=True, float_buffer=True)
+    pixels = [0.0] * (width * height * 4)
+    for y in range(height):
+        v = y / (height - 1)
+        horizon = 1.0 - abs(v - 0.5) * 2.0
+        for x in range(width):
+            u = x / (width - 1)
+            base = (0.018 + 0.012 * horizon, 0.025 + 0.018 * horizon, 0.07 + 0.055 * horizon)
+
+            def softbox(cx, cy, rx, ry, color, strength):
+                dx = min(abs(u - cx), 1.0 - abs(u - cx)) / rx
+                dy = abs(v - cy) / ry
+                glow = math.exp(-2.5 * (dx * dx + dy * dy))
+                return (
+                    strength * glow * color[0],
+                    strength * glow * color[1],
+                    strength * glow * color[2],
+                )
+
+            warm = softbox(0.15, 0.68, 0.12, 0.16, (1.0, 0.72, 0.46), 2.8)
+            cool = softbox(0.82, 0.70, 0.12, 0.15, (0.38, 0.68, 1.0), 3.0)
+            top = softbox(0.50, 0.82, 0.18, 0.12, (0.58, 0.78, 1.0), 2.0)
+            rim = softbox(0.50, 0.24, 0.42, 0.10, (0.16, 0.36, 1.0), 1.8)
+            index = (y * width + x) * 4
+            pixels[index:index + 4] = (
+                base[0] + warm[0] + cool[0] + top[0] + rim[0],
+                base[1] + warm[1] + cool[1] + top[1] + rim[1],
+                base[2] + warm[2] + cool[2] + top[2] + rim[2],
+                1.0,
+            )
+    image.pixels.foreach_set(pixels)
+    image.pack()
+    map_path = os.path.join(OUT, "studio_environment_map.png")
+    image.filepath_raw = map_path
+    image.file_format = "PNG"
+    image.save()
+    image.pack()
+    return image
+
+
 def clear_scene():
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
@@ -406,6 +448,11 @@ def setup_scene():
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.eevee.taa_render_samples = 16
+    scene.eevee.use_gtao = True
+    scene.eevee.gtao_distance = 3.0
+    scene.eevee.gtao_factor = 1.25
+    scene.eevee.use_ssr = False
+    scene.eevee.use_ssr_refraction = False
     scene.render.resolution_x = 1920
     scene.render.resolution_y = 1080
     scene.render.resolution_percentage = 100
@@ -415,6 +462,22 @@ def setup_scene():
     scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.color_depth = "8"
     scene.world.color = (0.015, 0.021, 0.043)
+    environment_map = create_environment_map()
+    scene.world.use_nodes = True
+    world_nodes = scene.world.node_tree.nodes
+    world_nodes.clear()
+    environment = world_nodes.new("ShaderNodeTexEnvironment")
+    environment.name = "Studio Environment Map"
+    environment.image = environment_map
+    environment_texture = world_nodes.new("ShaderNodeTexCoord")
+    environment_texture.name = "Environment coordinates"
+    background = world_nodes.new("ShaderNodeBackground")
+    background.name = "Environment illumination"
+    background.inputs["Strength"].default_value = 0.72
+    world_output = world_nodes.new("ShaderNodeOutputWorld")
+    scene.world.node_tree.links.new(environment_texture.outputs["Normal"], environment.inputs["Vector"])
+    scene.world.node_tree.links.new(environment.outputs["Color"], background.inputs["Color"])
+    scene.world.node_tree.links.new(background.outputs["Background"], world_output.inputs["Surface"])
     # Dark indigo studio backdrop with floor seamless enough for the lineup.
     backdrop = material("Studio | deep indigo", (0.018, 0.025, 0.06), metallic=0.12, roughness=0.62)
     cube_round("Studio floor", (0, 0, -0.22), (18, 10, 0.35), backdrop, 0.10, 1)
